@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Adivinhe o Número</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: brincalhão, de quermesse — um jogo de bolso que dá vontade de tocar.
+   IDEA: uma barraca de "adivinhe o número" com um termômetro gigante de calor.
+   PICTURE: o console do jogo — visor do chute, régua de faixa e teclado grande.
+   COLOUR and TYPE: tomate dominante, painel branco, amarelo-sol de destaque; Bungee + Rubik.
+   LAYOUT: uma coluna de até 460px; visor, régua, histórico, teclado; telas como cartões. */
+:root{color-scheme:light dark;
+--bg:light-dark(#f2542d,#2a0f0a);--panel:light-dark(#fff,#3a1a13);--ink:light-dark(#1d1410,#fbeee8);
+--soft:light-dark(#7a6a63,#c7a99f);--line:light-dark(#efe3de,#55302a);--key:light-dark(#fff4ef,#4a2219);
+--sun:#ffd23f;--deep:light-dark(#1d1410,#120604);
+--t0:#3b82f6;--t1:#7fb2f5;--t2:#e0b100;--t3:#f97316;--t4:#e11d48;--ok:#16a34a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip;min-height:100vh;
+background-image:radial-gradient(circle at 20% 0,rgba(255,210,63,.35),transparent 45%),radial-gradient(circle at 100% 100%,rgba(0,0,0,.18),transparent 50%)}
+.wrap{max-width:460px;margin:0 auto;padding:18px 14px 28px}
+h1{font:400 clamp(30px,9vw,44px)/1.05 Bungee,sans-serif;color:#fff;margin:4px 0 2px;text-align:center;text-shadow:0 4px 0 rgba(0,0,0,.22)}
+.sub{text-align:center;color:#ffe9df;margin:0 0 16px;font-size:15px}
+.card{background:var(--panel);border-radius:24px;padding:18px;box-shadow:0 10px 0 rgba(0,0,0,.18),0 20px 40px rgba(0,0,0,.18)}
+.hide{display:none!important}
+button{font:inherit;color:inherit;cursor:pointer;border:0;min-height:44px;border-radius:14px}
+button:focus-visible,input:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.btn{background:var(--deep);color:#fff;font-weight:700;padding:12px 18px;width:100%;font-size:17px;box-shadow:0 4px 0 rgba(0,0,0,.25)}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.25)}
+.btn.alt{background:var(--key);color:var(--ink)}
+.row{display:flex;gap:10px}.row>*{flex:1}
+label{display:block;font-weight:700;margin:0 0 6px}
+input[type=text]{width:100%;font:inherit;font-size:17px;padding:12px 14px;border-radius:14px;border:2px solid var(--line);background:var(--key);color:var(--ink)}
+.difs{display:grid;gap:8px;margin:16px 0}
+.dif{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;text-align:left;padding:10px 14px;background:var(--key);border:2px solid transparent}
+.dif[aria-pressed=true]{border-color:var(--ink)}
+.dif .dot{width:14px;height:14px;border-radius:50%}
+.dif b{display:block}.dif small{color:var(--soft);font-size:13px}
+.dif .mult{font:400 15px Bungee,sans-serif}
+.links{display:flex;justify-content:center;gap:8px;margin-top:14px;flex-wrap:wrap}
+.links button{background:transparent;color:#fff;text-decoration:underline;padding:8px 12px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px}
+.chip{display:inline-flex;align-items:center;gap:6px;font-weight:700;padding:4px 10px;border-radius:99px;background:var(--key)}
+.hearts{letter-spacing:2px;color:var(--t4);font-size:18px}.hearts i{font-style:normal;color:var(--line)}
+.screen{margin:14px 0 8px;border-radius:18px;background:var(--deep);color:#fff;padding:16px;text-align:center;min-height:148px;display:grid;place-content:center;gap:4px;transition:background .4s}
+.big{font:400 clamp(54px,18vw,76px)/1 Bungee,sans-serif;letter-spacing:2px}
+.say{font-weight:700;font-size:18px}.trend{font-size:14px;opacity:.85}
+.screen.pop .big{animation:pop .35s ease}
+@keyframes pop{0%{transform:scale(.6)}70%{transform:scale(1.12)}100%{transform:scale(1)}}
+.shake{animation:shake .35s}@keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.range{margin:12px 0 4px}
+.rl{display:flex;justify-content:space-between;font-size:13px;color:var(--soft)}
+.rl b{color:var(--ink);font-size:15px}
+.track{position:relative;height:16px;border-radius:99px;background:var(--line);margin:22px 0 6px}
+.fill{position:absolute;top:0;bottom:0;border-radius:99px;background:linear-gradient(90deg,var(--t3),var(--sun));transition:left .4s,width .4s}
+.mark{position:absolute;top:-20px;transform:translateX(-50%);font-size:13px;line-height:1}
+.hist{display:flex;flex-wrap:wrap;gap:6px;min-height:30px;margin:10px 0}
+.hist span{font-weight:700;font-size:14px;padding:3px 10px;border-radius:99px;color:#fff}
+.hist .none{color:var(--soft);background:none;font-weight:400;padding:3px 0}
+.tips{margin:0 0 10px;padding:0;list-style:none;display:grid;gap:4px}
+.tips li{background:#fff6d1;color:#5c4400;border-radius:10px;padding:6px 10px;font-size:14px}
+.entry{display:flex;align-items:center;justify-content:center;gap:8px;font:400 30px Bungee,sans-serif;height:52px;border-radius:14px;background:var(--key);margin-bottom:10px}
+.entry .ph{color:var(--soft);font:400 16px Rubik,sans-serif}
+.entry .caret{width:3px;height:30px;background:var(--t3);animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:0}}
+.warn{min-height:22px;text-align:center;color:var(--t4);font-weight:700;font-size:14px;margin-bottom:6px}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pad button{font:400 24px Bungee,sans-serif;background:var(--key);min-height:56px;box-shadow:0 4px 0 var(--line)}
+.pad button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--line)}
+.pad .go{background:var(--ok);color:#fff;box-shadow:0 4px 0 #0e6b31}
+.tools{display:flex;gap:8px;margin-top:10px}.tools button{flex:1;background:transparent;border:2px solid var(--line);font-weight:700;font-size:15px}
+.result{text-align:center}
+.result .emo{font-size:56px;line-height:1}
+.result h2{font:400 clamp(26px,8vw,34px)/1.1 Bungee,sans-serif;margin:8px 0}
+.pts{font:400 44px Bungee,sans-serif;color:var(--t3)}
+.badge{display:inline-block;background:var(--sun);color:#3d2c00;font-weight:700;border-radius:99px;padding:4px 12px;margin:6px 0}
+.stack{display:grid;gap:10px;margin-top:16px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;color:var(--soft);font-weight:500;font-size:13px;padding:6px 4px;border-bottom:2px solid var(--line)}
+td{padding:9px 4px;border-bottom:1px solid var(--line)}td.n,th.n{text-align:right;white-space:nowrap}
+.how{padding-left:20px;margin:8px 0 16px}.how li{margin:6px 0}
+h2.t{font:400 24px Bungee,sans-serif;margin:0 0 10px}
+.burst{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.burst i{position:absolute;top:-20px;width:10px;height:14px;border-radius:2px;animation:fall 1.8s linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Adivinhe!</h1>
+  <p class="sub">Eu pensei em um número. Será que você descobre?</p>
+
+  <!-- Início -->
+  <section id="vStart" class="card">
+    <label for="nome">Seu nome</label>
+    <input id="nome" type="text" maxlength="20" placeholder="Jogador" autocomplete="off">
+    <div class="difs" id="difs"></div>
+    <button class="btn" id="bPlay">Jogar</button>
+  </section>
+
+  <!-- Jogo -->
+  <section id="vGame" class="card hide">
+    <div class="top">
+      <span class="chip" id="gDif"></span>
+      <span class="hearts" id="gHearts" aria-label="Tentativas"></span>
+    </div>
+    <div class="screen" id="gScreen" aria-live="polite">
+      <div class="big" id="gBig">?</div>
+      <div class="say" id="gSay">Faça seu primeiro chute</div>
+      <div class="trend" id="gTrend"></div>
+    </div>
+    <div class="range">
+      <div class="rl"><span>Faixa possível</span><b id="gRange"></b></div>
+      <div class="track" id="gTrack"><div class="fill" id="gFill"></div></div>
+      <div class="rl"><span>1</span><span id="gMax"></span></div>
+    </div>
+    <div class="hist" id="gHist"></div>
+    <ul class="tips" id="gTips"></ul>
+    <div class="entry" id="gEntry"></div>
+    <div class="warn" id="gWarn" role="status"></div>
+    <div class="pad" id="pad"></div>
+    <div class="tools">
+      <button id="bHint">💡 Dica <span id="gHints"></span></button>
+      <button id="bQuit">Desistir</button>
+    </div>
+  </section>
+
+  <!-- Resultado -->
+  <section id="vEnd" class="card result hide"></section>
+
+  <!-- Recordes -->
+  <section id="vRec" class="card hide">
+    <h2 class="t">Hall da Fama</h2>
+    <div id="recList"></div>
+    <div class="stack"><button class="btn" data-go="vStart">Voltar</button></div>
+  </section>
+
+  <!-- Como jogar -->
+  <section id="vHow" class="card hide">
+    <h2 class="t">Como jogar</h2>
+    <ol class="how">
+      <li>Eu sorteio um número secreto. A cada chute digo se ele é <b>maior</b> ou <b>menor</b>.</li>
+      <li>A cor mostra o quão perto você está: congelando, frio, morno, quente, <b>fervendo</b>.</li>
+      <li>A barra laranja é a faixa onde o número ainda pode estar.</li>
+      <li>Toque em <b>Dica</b> para revelar uma pista. Cada dica custa 12% dos pontos.</li>
+      <li>Chutes repetidos ou fora da faixa não gastam tentativa.</li>
+      <li>Vitórias seguidas dão +10% de bônus cada (até +50%). Acertar de primeira dobra os pontos!</li>
+    </ol>
+    <button class="btn" data-go="vStart">Entendi</button>
+  </section>
+
+  <div class="links" id="links">
+    <button data-go="vRec">🏆 Recordes</button>
+    <button data-go="vHow">❓ Como jogar</button>
+  </div>
+</div>
+<div class="burst" id="burst"></div>
+
+<script>
+{
+const DIFS=[
+  {nome:'Fácil',max:10,tent:4,mult:1,dicas:1,cor:'#16a34a'},
+  {nome:'Normal',max:50,tent:6,mult:2,dicas:2,cor:'#0891b2'},
+  {nome:'Médio',max:100,tent:7,mult:3,dicas:2,cor:'#d4a000'},
+  {nome:'Difícil',max:500,tent:9,mult:5,dicas:3,cor:'#ea580c'},
+  {nome:'Insano',max:1000,tent:10,mult:8,dicas:3,cor:'#be123c'}];
+const TEMPS=[['🔥 FERVENDO','--t4'],['♨ Quente','--t3'],['☀ Morno','--t2'],['☁ Frio','--t1'],['❄ Congelando','--t0']];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+
+let difIdx=store.get('adv-dif',2), streak=0, g=null, typed='';
+$('nome').value=store.get('adv-nome','');
+
+function show(id){
+  for(const v of ['vStart','vGame','vEnd','vRec','vHow']) $(v).classList.toggle('hide',v!==id);
+  $('links').classList.toggle('hide',id==='vGame');
+  if(id==='vRec') renderRecords();
+  window.scrollTo(0,0);
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b) show(b.dataset.go)});
+
+function renderDifs(){
+  $('difs').innerHTML=DIFS.map((d,i)=>`<button class="dif" data-i="${i}" aria-pressed="${i===difIdx}">
+    <span class="dot" style="background:${d.cor}"></span>
+    <span><b>${d.nome}</b><small>1 a ${d.max} · ${d.tent} tentativas · ${d.dicas} dica${d.dicas>1?'s':''}</small></span>
+    <span class="mult">×${d.mult}</span></button>`).join('');
+}
+$('difs').addEventListener('click',e=>{const b=e.target.closest('.dif');if(!b)return;difIdx=+b.dataset.i;store.set('adv-dif',difIdx);renderDifs()});
+
+$('pad').innerHTML=['1','2','3','4','5','6','7','8','9','⌫','0','✓'].map(k=>
+  `<button data-k="${k}" class="${k==='✓'?'go':''}" aria-label="${k==='⌫'?'Apagar':k==='✓'?'Chutar':k}">${k}</button>`).join('');
+$('pad').addEventListener('click',e=>{const b=e.target.closest('button');if(b) key(b.dataset.k)});
+
+function start(){
+  const nome=$('nome').value.trim()||'Jogador'; store.set('adv-nome',$('nome').value.trim());
+  const d=DIFS[difIdx];
+  g={nome,d,secret:1+Math.floor(Math.random()*d.max),min:1,max:d.max,chutes:[],dicas:[],estado:'jogando'};
+  typed=''; $('gBig').textContent='?'; $('gSay').textContent='Faça seu primeiro chute'; $('gTrend').textContent='';
+  $('gScreen').style.background=''; warn('');
+  show('vGame'); render();
+}
+$('bPlay').onclick=start;
+
+function temp(dist){
+  const p=dist/g.d.max;
+  const i=dist<=1||p<=.02?0:p<=.06?1:p<=.15?2:p<=.3?3:4;
+  return TEMPS[i];
+}
+const cssv=v=>getComputedStyle(document.documentElement).getPropertyValue(v);
+function warn(t){$('gWarn').textContent=t; if(t){const e=$('gEntry');e.classList.remove('shake');void e.offsetWidth;e.classList.add('shake')}}
+
+function key(k){
+  if(!g||g.estado!=='jogando') return;
+  if(k==='⌫') typed=typed.slice(0,-1);
+  else if(k==='✓') return guess();
+  else if(typed.length<String(g.d.max).length) typed=(typed+k).replace(/^0+/,'');
+  warn(''); renderEntry();
+}
+
+function guess(){
+  if(!typed) return warn('Digite um número primeiro.');
+  const v=+typed; typed=''; renderEntry();
+  if(v<1||v>g.d.max) return warn(`O número está entre 1 e ${g.d.max}.`);
+  if(g.chutes.some(c=>c.v===v)) return warn(`Você já chutou ${v}! Esse não conta.`);
+  const dist=Math.abs(v-g.secret), prev=g.chutes.at(-1);
+  g.chutes.push({v,dist});
+  const sc=$('gScreen'); sc.classList.remove('pop'); void sc.offsetWidth; sc.classList.add('pop');
+  $('gBig').textContent=v;
+  if(!dist){g.estado='venceu'; return finish()}
+  if(v<g.secret) g.min=Math.max(g.min,v+1); else g.max=Math.min(g.max,v-1);
+  const [nome,cor]=temp(dist);
+  sc.style.background=cssv(cor);
+  $('gSay').textContent=`${v<g.secret?'↑ É MAIOR':'↓ É MENOR'} · ${nome}`;
+  $('gTrend').textContent=!prev?'':dist<prev.dist?'esquentando ↗':dist>prev.dist?'esfriando ↘':'mesma distância';
+  if(g.chutes.length>=g.d.tent){g.estado='perdeu'; return finish()}
+  render();
+}
+
+function hintsFor(){
+  const s=g.secret, meio=Math.floor((g.min+g.max)/2), dig=String(s).split('').reduce((a,b)=>a+ +b,0);
+  const h=[s%2?'É um número ÍMPAR':'É um número PAR', s%3?'NÃO é múltiplo de 3':'É múltiplo de 3', `A soma dos dígitos é ${dig}`];
+  if(g.d.max>=50) h.push(s%5?'NÃO é múltiplo de 5':'É múltiplo de 5');
+  if(g.d.max>=100) h.push(`Tem ${String(s).length} dígito(s)`);
+  if(g.max-g.min>=4) h.push(s<=meio?`Está entre ${g.min} e ${meio}`:`Está entre ${meio+1} e ${g.max}`);
+  return h.filter(x=>!g.dicas.includes(x));
+}
+$('bHint').onclick=()=>{
+  if(!g||g.estado!=='jogando') return;
+  if(g.dicas.length>=g.d.dicas) return warn('Sem dicas restantes nesta dificuldade.');
+  const h=hintsFor(); if(!h.length) return warn('Não há mais nada a revelar!');
+  g.dicas.push(h[Math.floor(Math.random()*h.length)]); render();
+};
+$('bQuit').onclick=()=>{if(g&&g.estado==='jogando'){g.estado='desistiu';finish()}};
+
+function renderEntry(){
+  $('gEntry').innerHTML=typed?`${esc(typed)}<span class="caret"></span>`:`<span class="ph">Toque nos números</span><span class="caret"></span>`;
+}
+function render(){
+  const d=g.d, left=d.tent-g.chutes.length;
+  $('gDif').innerHTML=`<span class="dot" style="width:10px;height:10px;border-radius:50%;background:${d.cor}"></span>${d.nome}${streak?` · ⚡×${streak}`:''}`;
+  $('gHearts').innerHTML='♥'.repeat(left)+`<i>${'♥'.repeat(g.chutes.length)}</i>`;
+  $('gRange').textContent=`${g.min} – ${g.max}`; $('gMax').textContent=d.max;
+  const pos=v=>((v-1)/Math.max(d.max-1,1))*100;
+  $('gFill').style.left=pos(g.min)+'%'; $('gFill').style.width=Math.max(pos(g.max)-pos(g.min),1.5)+'%';
+  $('gTrack').querySelectorAll('.mark').forEach(m=>m.remove());
+  for(const c of g.chutes){const m=document.createElement('span');m.className='mark';m.style.left=pos(c.v)+'%';
+    m.style.color=c.dist?cssv(temp(c.dist)[1]):cssv('--ok');m.textContent='▼';$('gTrack').append(m)}
+  $('gHist').innerHTML=g.chutes.length?g.chutes.map(c=>`<span style="background:${c.dist?cssv(temp(c.dist)[1]):cssv('--ok')}">${c.v}${c.dist?(c.v<g.secret?' ↑':' ↓'):' ✔'}</span>`).join('')
+    :'<span class="none">Nenhum chute ainda. Boa sorte!</span>';
+  $('gTips').innerHTML=g.dicas.map(t=>`<li>💡 ${esc(t)}</li>`).join('');
+  $('gHints').textContent=`(${d.dicas-g.dicas.length})`;
+  renderEntry();
+}
+
+function points(){
+  const d=g.d, n=g.chutes.length;
+  const v=1000*d.mult*(1-(n-1)*.6/d.tent)*(1-.12*g.dicas.length)*(1+Math.min(streak,5)*.1)*(n===1?2:1);
+  return Math.max(Math.round(v),100*d.mult);
+}
+
+function finish(){
+  render();
+  const won=g.estado==='venceu', n=g.chutes.length, end=$('vEnd');
+  let extra='';
+  if(won){
+    const pts=points(); streak++;
+    const rec={nome:g.nome,pontos:pts,dif:g.d.nome,tent:n,data:new Date().toLocaleDateString('pt-BR')};
+    const list=[...store.get('adv-rec',[]),rec].sort((a,b)=>b.pontos-a.pontos).slice(0,10);
+    store.set('adv-rec',list);
+    const rank=list.indexOf(rec)+1;
+    if(n===1) extra+='<div class="badge">🎯 De primeira! Pontos em dobro</div><br>';
+    if(rank) extra+=`<div class="badge">${rank===1?'🥇 Novo recorde!':`🏆 ${rank}º lugar no ranking`}</div>`;
+    end.innerHTML=`<div class="emo">🎉</div><h2>Você acertou!</h2>
+      <p>O número era <b>${g.secret}</b>, descoberto em <b>${n}</b> tentativa${n>1?'s':''}.</p>
+      <div class="pts">${pts} pts</div>${extra}`;
+    confetti();
+  }else{
+    const near=g.chutes.reduce((a,c)=>!a||c.dist<a.dist?c:a,null);
+    end.innerHTML=`<div class="emo">${g.estado==='desistiu'?'🏳️':'💀'}</div>
+      <h2>${g.estado==='desistiu'?'Você desistiu':'Fim das tentativas'}</h2>
+      <p>O número secreto era <b>${g.secret}</b>.</p>
+      ${near?`<p>Seu chute mais próximo foi <b>${near.v}</b> (faltaram ${near.dist}).</p>`:''}
+      ${streak?`<p>Sua sequência de ${streak} vitória${streak>1?'s':''} acabou.</p>`:''}`;
+    streak=0;
+  }
+  end.innerHTML+=`<div class="stack"><button class="btn" id="bAgain">Jogar de novo</button>
+    <button class="btn alt" data-go="vStart">Trocar dificuldade</button></div>`;
+  $('bAgain').onclick=start;
+  setTimeout(()=>show('vEnd'),won?700:500);
+}
+
+function confetti(){
+  if(matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+  const cols=['#ffd23f','#f2542d','#16a34a','#3b82f6','#e11d48','#fff'];
+  $('burst').innerHTML=Array.from({length:80},()=>`<i style="left:${Math.random()*100}%;background:${cols[Math.floor(Math.random()*cols.length)]};animation-delay:${Math.random()*.6}s;animation-duration:${1.4+Math.random()*1.2}s"></i>`).join('');
+  setTimeout(()=>$('burst').innerHTML='',3200);
+}
+
+function renderRecords(){
+  const l=store.get('adv-rec',[]);
+  $('recList').innerHTML=l.length?`<table><thead><tr><th>#</th><th>Jogador</th><th>Nível</th><th class="n">Pontos</th></tr></thead><tbody>
+    ${l.map((r,i)=>`<tr><td>${['🥇','🥈','🥉'][i]||i+1}</td><td><b>${esc(r.nome)}</b><br><small style="color:var(--soft)">${esc(r.tent)} tent. · ${esc(r.data)}</small></td><td>${esc(r.dif)}</td><td class="n"><b>${esc(r.pontos)}</b></td></tr>`).join('')}
+    </tbody></table>`:'<p>Ainda não há recordes. Seja o primeiro!</p>';
+}
+
+document.addEventListener('keydown',e=>{
+  if($('vGame').classList.contains('hide')) { if(e.key==='Enter'&&!$('vStart').classList.contains('hide')) start(); return }
+  if(/^\d$/.test(e.key)) key(e.key);
+  else if(e.key==='Backspace') key('⌫');
+  else if(e.key==='Enter'){e.preventDefault();key('✓')}
+  else if(e.key==='d') $('bHint').click();
+});
+
+renderDifs();
+}
+</script>
+</body>
+</html>

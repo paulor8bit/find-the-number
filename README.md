@@ -26,3 +26,8 @@ Requer Ruby 3.0+ e nenhuma gem. Para desativar as cores, use `NO_COLOR=1 ruby ma
 - **Pontuação** por eficiência, com bônus de sequência de vitórias e pontos em dobro ao acertar de primeira
 - **Hall da Fama**: os 10 melhores resultados ficam salvos em `recordes.json`
 - Chutes repetidos, inválidos ou fora da faixa **não gastam tentativas**
+
+## Versão web (celular)
+
+Abra `web/index.html` em qualquer navegador — feita para jogar no celular, com teclado numérico na tela.
+Os recordes da versão web ficam salvos no próprio navegador.
